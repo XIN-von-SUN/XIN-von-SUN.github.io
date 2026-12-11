@@ -9760,6 +9760,12 @@
 #slideThanks .s14-logos.s14-three {top:900px;height:64px;scale:1.15;}
 #slideThanks .s14-three .s14-nii {width:68.8px;height:64px;}
 #slideThanks .s14-three .s14-nii img {width:374.3px;left:-2.9px;top:-4.83px;}
+
+/* ===== main deck (2026-12-11): the Ongoing Work page keeps two parts (Align, Support), the panel centred on x = 960 ===== */
+#slideOngoing .oz-col.al {left:422px;border-radius:14px 0 0 14px;box-shadow:1px 0 0 #dcdcd6;}
+#slideOngoing .oz-col.su {left:960px;}
+#slideOngoing .oz-zone {right:1522px;}
+#slideOngoing .oz-thread {left:422px;width:1076px;}
 </style>
 </head>
 <body>
@@ -11040,21 +11046,10 @@
       <!-- ================= ONGOING WORK · one next question per part ================= -->
       <section class="slide v3" id="slideOngoing" data-extra data-title="Ongoing Work: Where Each Part Goes Next" aria-label="Extra slide" data-talk-seconds="45">
 <h2 class="v3-title rv"><em>Ongoing</em> Work: Where Each Part Goes Next</h2><div class="v3-rule"></div>
-<!-- ONE panel = three tinted thirds (the three parts). Each third, top-down: published finding (grey, ticked) -> arrow ->
+<!-- ONE panel = two tinted halves (Align, Support; the Evaluate third was removed from the main deck on 2026-12-11). Each third, top-down: published finding (grey, ticked) -> arrow ->
      white card = the next project shown by one real example -> aim (italic). Rows named once in the left gutter.
      Maroon = the cue that should not matter (label / typo / who is talking); the line under the panel names that thread. -->
 <p class="oz-zone z1 rv d1" aria-hidden="true"><b>Published</b></p><p class="oz-zone z2 rv d1" aria-hidden="true"><b>Next</b><span>target ACL 2027</span></p><p class="oz-zone z3 rv d1" aria-hidden="true"><b>Aim</b></p>
-
-<div class="oz-col ev rv d1" role="group" aria-label="Part 1, Evaluate. Published: Label Effects, ACL 2026: an AI label alone lowers trust, in humans and LLM judges, on text. Next: Label Effects Beyond Text: does the label change trust in AI images and video? Aim: labels that inform, not mislead.">
-  <p class="oz-head"><i>1</i>Evaluate</p>
-  <p class="oz-cite"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10" fill="#716b79"/><path d="M5.400 10.300l3.200 3.200 6-6.600" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><b>Label Effects</b><em>ACL 2026</em></p>
-  <svg class="oz-pub" viewBox="0 0 492 92" aria-hidden="true"><rect class="dc" x="72" y="4" width="170" height="40" rx="8"/><rect class="lbx" x="80" y="12.5" width="86" height="23" rx="5"/><text class="lbt" x="123.0" y="29.0" text-anchor="middle">Source: <tspan class="lba">AI</tspan></text><rect class="ln" x="178" y="16" width="52" height="5" rx="2.5"/><rect class="ln" x="178" y="27" width="34" height="5" rx="2.5"/><path class="go" d="M256 24H280M274 18l6 6-6 6"/><use class="ic g" href="#ic-person" x="294" y="11" width="26" height="26"/><use class="ic g" href="#ic-chip" x="324" y="11" width="26" height="26"/><text class="dw" x="362" y="32">trust</text><path class="dn" d="M424 12V34M418 27L424 34L430 27"/><path class="stem" d="M246 62V88M240 81L246 88L252 81"/></svg>
-  <div class="oz-card">
-    <h3 class="oz-h">Label Effects Beyond Text</h3>
-    <svg class="oz-fig" viewBox="0 0 490 355" aria-hidden="true"><g transform="translate(0 14)"><rect class="tl" x="39" y="40" width="196" height="150" rx="10"/><circle class="sun" cx="185" cy="102" r="11"/><path class="m2" d="M65 172L123 110L161 152L177 138L209 172Z"/><path class="m1" d="M65 172L123 110L142 148L109 172Z"/><rect class="lbx" x="51" y="52" width="100" height="27" rx="5"/><text class="lbt big" x="101.0" y="71.5" text-anchor="middle">Source: <tspan class="lba">AI</tspan></text><rect class="tl" x="255" y="40" width="196" height="150" rx="10"/><circle class="pl" cx="353.0" cy="124" r="24"/><path class="tri" d="M346.0 112L365.0 124L346.0 136Z"/><path class="bar" d="M277 168H429"/><path class="prog" d="M277 168H337"/><circle class="kn" cx="337" cy="168" r="5"/><rect class="lbx" x="267" y="52" width="100" height="27" rx="5"/><text class="lbt big" x="317.0" y="71.5" text-anchor="middle">Source: <tspan class="lba">AI</tspan></text><path class="tie" d="M137 202v14H353v-14M245 216v20"/><use class="ic c" href="#ic-person" x="146" y="252" width="36" height="36"/><use class="ic c" href="#ic-chip" x="188" y="252" width="36" height="36"/><text class="hw" x="240" y="282">trust</text><text class="hq" x="322" y="283">?</text></g></svg>
-  </div>
-  <p class="oz-aim">Labels that inform, not mislead</p>
-</div>
 
 <div class="oz-col al rv d2" role="button" tabindex="0" data-detail="slideOgScores" aria-label="Part 2, Align. Published: When Trust Meets Truth, EMNLP 2026: LLM judges can’t keep trust and truth apart. Next: Multiple Scores, One Impression: typos should lower only clarity, but accuracy and completeness drop almost as much, so one flaw is punished several times. Aim: scores that stand on their own. Open the details.">
   <p class="oz-head"><i>2</i>Align</p>
@@ -11078,8 +11073,8 @@
   <p class="oz-aim">Comfort without condemning</p>
 </div>
 
-<p class="oz-zone z4 rv d4" aria-hidden="true"><b>In all three</b></p>
-<p class="oz-thread rv d4"><span><b>The label</b>, <b>one typo</b>, <b>who is talking</b>: none should sway the judgment.</span></p>
+<p class="oz-zone z4 rv d4" aria-hidden="true"><b>In both</b></p>
+<p class="oz-thread rv d4"><span><b>One typo</b> or <b>who is talking</b>: neither should sway the judgment.</span></p>
 <span class="pnum">10 / 11</span>
       </section>
 
