@@ -68,7 +68,7 @@ education:
     date_end: 2020-12-30
     
   - area: BSc in Computational Mathematics 
-    institution: XiDian University, China
+    institution: Xidian University, China
     date_start: 2011-09-01
     date_end: 2015-07-01
 

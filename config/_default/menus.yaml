@@ -8,21 +8,17 @@ main:
     url: /
     weight: 10
   - name: Publications
-    url: /papers/
+    url: /#publications
     weight: 25
-  - name: Experience
-    url: /experience/
-    weight: 40
   - name: Projects
     url: /projects/
     weight: 56
+  - name: News
+    url: /#news
+    weight: 60
   - name: CV
     url: /uploads/resume.pdf
     weight: 70
-    target: _blank
-  - name: Talk
-    url: /slides/
-    weight: 85
     target: _blank
   # - name: Projects
   #   url: projects/

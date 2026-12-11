@@ -780,7 +780,906 @@
   })();
 </script>
 
-<!-- Research overview → live "Slide 18 · Vision" preview that zooms out into the full talk -->
+<!-- Homepage modules written by hand in content/_index.md: the bio (masthead, then the education /
+     introduction / interests | experience band), the Research intro + brace, Publications, and the News list. -->
+<style>
+  html { scroll-behavior: smooth; }
+
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+
+  /* ---------- Shared: page width, tokens, one pill recipe ---------- */
+  :root {
+    --home-wide: min(86vw, 1360px); /* the homepage runs wider than the theme's prose column */
+    --home-muted-on-bg: #5b6872; /* muted text that sits directly on the page background */
+    --home-radius: 24px;
+    --bio-hair: rgba(32, 45, 52, 0.08); /* dividers and section rules */
+    --row-hair: rgba(32, 45, 52, 0.07); /* rules between list rows */
+    --bio-gutter: 2.2rem; /* the band's inner gutter */
+    --bio-divider: 2.2rem; /* space either side of the centre rule */
+    --masthead-photo: 176px; /* the photo; the text block beside it takes the same height */
+  }
+
+  .home-card {
+    border-radius: var(--home-radius);
+  }
+
+  .home-focus-section > .flex,
+  .home-pubs-section > .flex,
+  .home-news-section > .flex {
+    margin-inline: auto;
+    max-width: var(--home-wide);
+    width: var(--home-wide);
+  }
+
+  /* interests, research tags, CORE / JCR ranks and news kinds share one pill */
+  .home-interests li,
+  .focus-tags span,
+  .home-rank,
+  .home-news-kind {
+    background: rgba(111, 127, 141, 0.08);
+    border: 1px solid rgba(111, 127, 141, 0.14);
+    border-radius: 999px;
+    color: #4b5862;
+    display: inline-block;
+    font-size: 0.74rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    line-height: 1.2;
+    margin: 0;
+    padding: 0.34rem 0.78rem;
+    white-space: nowrap;
+  }
+
+  /* ---------- Bio: masthead, then the band ---------- */
+  .home-hero-section > .flex {
+    align-items: stretch;
+    max-width: none;
+    padding-inline: 0;
+    width: 100%;
+  }
+
+  .home-hero-section > .flex > .mb-6 { display: none; }
+
+  .home-hero-section .prose {
+    max-width: none;
+    width: 100%;
+  }
+
+  /* the masthead sits on the page background itself, no band behind it */
+  .home-hero-section .home-section-bg { display: none; }
+
+  .home-bio {
+    color: var(--home-text);
+    font-size: 1rem;
+    line-height: 1.5;
+    margin: 0 auto;
+    max-width: var(--home-wide);
+    padding-inline: 1.5rem;
+    width: var(--home-wide);
+  }
+
+  /* the band: half | 1px rule | half */
+  .home-band {
+    column-gap: var(--bio-divider);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 1px minmax(0, 1fr);
+  }
+
+  .home-band-rule {
+    align-self: stretch;
+    background: var(--bio-hair);
+    display: block;
+  }
+
+  /* masthead: the photo and the identity block as one group, centred on the band's spine.
+     The text block is exactly as tall as the photo: the name sits on its top edge, the actions
+     row on its bottom edge, role and organisation float midway. */
+  .home-masthead {
+    align-items: stretch;
+    display: flex;
+    gap: 2.75rem;
+    justify-content: center;
+  }
+
+  .home-masthead-avatar {
+    background: #fff;
+    border: 5px solid #fff;
+    border-radius: 50%;
+    box-shadow: 0 0 0 1px var(--bio-hair), 0 16px 36px rgba(31, 42, 49, 0.1); /* a hairline ring, like the cards' border */
+    display: block;
+    flex: none;
+    height: var(--masthead-photo);
+    object-fit: cover;
+    width: var(--masthead-photo);
+  }
+
+  .home-masthead-text {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    min-height: var(--masthead-photo);
+    min-width: 0;
+  }
+
+  .home-hero-section .home-masthead-name {
+    color: var(--home-text);
+    font-family: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, serif;
+    font-size: clamp(2.3rem, 2.9vw, 2.6rem);
+    font-weight: 600;
+    letter-spacing: -0.03em;
+    line-height: 0.92; /* trims the serif's built-in leading so the caps sit on the photo's top edge */
+    margin: 0;
+  }
+
+  /* role and organisation: auto margins share the slack above and below */
+  .home-masthead-role {
+    color: var(--home-text);
+    font-size: 1.06rem;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+    line-height: 1.35;
+    margin: auto 0 0;
+  }
+
+  .home-masthead-org {
+    color: var(--home-muted-on-bg);
+    font-size: 0.97rem;
+    line-height: 1.45;
+    margin: 0.2rem 0 0;
+  }
+
+  .home-masthead-org a {
+    color: inherit;
+    text-decoration: none;
+    transition: color 0.18s ease;
+  }
+
+  .home-masthead-org a:hover,
+  .home-masthead-org a:focus-visible {
+    color: var(--home-text);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.2em;
+  }
+
+  .home-masthead-org .org-city::before { content: " · "; }
+
+  /* the talk button and the four links on one row, on the photo's bottom edge */
+  .home-masthead-actions {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem 0.85rem;
+    margin: auto 0 0;
+  }
+
+  .home-masthead-links {
+    align-items: center;
+    display: inline-flex;
+    gap: 0.45rem;
+  }
+
+  .home-masthead-links .home-icon {
+    align-items: center;
+    background: rgba(255, 255, 255, 0.9);
+    border: 1px solid var(--bio-hair);
+    border-radius: 999px;
+    box-shadow: 0 6px 16px rgba(31, 42, 49, 0.05);
+    color: var(--home-text);
+    display: inline-flex;
+    height: 2.7rem;
+    justify-content: center;
+    transition: transform 0.2s ease, background-color 0.2s ease;
+    width: 2.7rem;
+  }
+
+  .home-masthead-links .home-icon:hover {
+    background: #fff;
+    transform: translateY(-1px);
+  }
+
+  .home-masthead-links .home-icon svg {
+    height: 1.35rem;
+    width: 1.35rem;
+  }
+
+  .home-talk-btn {
+    align-items: center;
+    background: var(--home-text);
+    border-radius: 999px;
+    box-shadow: 0 10px 22px rgba(31, 42, 49, 0.16);
+    color: #fff;
+    display: inline-flex;
+    font-family: "SF Pro Display", -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
+    font-size: 0.95rem;
+    font-weight: 600;
+    gap: 0.6rem;
+    height: 2.7rem;
+    letter-spacing: -0.005em;
+    padding: 0 1.4rem 0 1.15rem;
+    text-decoration: none;
+    transition: background-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+    white-space: nowrap;
+  }
+
+  .home-talk-btn:hover {
+    background: #11191e;
+    box-shadow: 0 14px 28px rgba(31, 42, 49, 0.22);
+    color: #fff;
+    transform: translateY(-1px);
+  }
+
+  .home-talk-btn:focus-visible {
+    outline: 2px solid var(--home-accent);
+    outline-offset: 3px;
+  }
+
+  .home-talk-btn svg {
+    height: 0.78rem;
+    width: 0.78rem;
+  }
+
+  /* the band: education + interests | experience, on the same surface as the other cards */
+  .home-band {
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(250, 248, 243, 0.92) 100%);
+    border: 1px solid var(--home-border);
+    border-radius: var(--home-radius);
+    box-shadow: 0 20px 50px rgba(27, 41, 41, 0.08);
+    margin-top: 3.5rem;
+    padding: 2.2rem var(--bio-gutter) 2.3rem;
+  }
+
+  .home-band-col { min-width: 0; }
+
+  /* the left column is as tall as Experience; the statement is its elastic middle row, so the
+     slack becomes even air around the statement and Interests settles on the last Experience row */
+  .home-band-col:first-child {
+    container-type: inline-size;
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+  }
+
+  /* the introduction: two lines between two hairlines; its size follows the column so the
+     longer line stays on one line (never below 0.95rem, never above 1.02rem) */
+  .home-band-statement {
+    align-content: center;
+    border-block: 1px solid var(--row-hair);
+    color: #4b5862;
+    display: grid;
+    font-family: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, serif;
+    font-size: 0.95rem;
+    font-size: clamp(0.95rem, 2.9cqw, 1.02rem);
+    font-style: italic;
+    line-height: 1.6;
+    margin: 1.25rem 0 1.4rem;
+    padding: 1.1rem 0;
+  }
+
+  /* the two halves of the loop, in the talk's colours: blue = what LLMs learn, amber = the support given back */
+  .home-band-statement .is-learn,
+  .home-band-statement .is-support {
+    font-weight: 600;
+  }
+
+  .home-band-statement .is-learn { color: #285d9e; }
+  .home-band-statement .is-support { color: #9a5f07; }
+
+  .home-band-statement span {
+    display: block;
+    text-wrap: balance; /* where two lines are impossible, each sentence breaks in balanced halves */
+  }
+
+  .home-band-group--interests { grid-row: 3; }
+
+  .home-hero-section .home-band-head {
+    color: var(--home-muted);
+    font-family: "Avenir Next", "Segoe UI", sans-serif;
+    font-size: 0.74rem;
+    font-weight: 700;
+    letter-spacing: 0.18em;
+    line-height: 1;
+    margin: 0 0 1.1rem;
+    text-transform: uppercase;
+  }
+
+  .home-band-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .home-band-item {
+    align-items: baseline;
+    border-top: 1px solid var(--row-hair);
+    column-gap: 0.8rem;
+    display: grid;
+    grid-template-columns: 5.4rem minmax(0, 1fr);
+    margin: 0;
+    padding: 0.58rem 0;
+  }
+
+  .home-band-item:first-child { border-top: 0; padding-top: 0.1rem; }
+  .home-band-item:last-child { padding-bottom: 0.1rem; }
+
+  .home-band-when {
+    color: var(--home-muted);
+    font-size: 0.78rem;
+    font-variant-numeric: tabular-nums;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+  }
+
+  /* the current post: a dark date */
+  .home-band-item.is-now .home-band-when { color: var(--home-text); }
+
+  .home-band-item b {
+    color: var(--home-text);
+    display: block;
+    font-size: 0.98rem;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    line-height: 1.3;
+  }
+
+  .home-band-item div > span {
+    color: var(--home-muted);
+    display: block;
+    font-size: 0.88rem;
+    line-height: 1.35;
+    margin-top: 0.12rem;
+  }
+
+  .home-interests {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    list-style: none;
+    margin: 0;
+    max-width: 30rem; /* 3 + 3 */
+    padding: 0;
+  }
+
+  /* ---------- Section intros: one style for Research and Publications ---------- */
+  .home-lead-copy.is-intro,
+  .home-section-intro {
+    color: var(--home-muted-on-bg);
+    display: block;
+    font-size: 1.08rem;
+    line-height: 1.8;
+    margin: -0.6rem auto 2.5rem;
+    max-width: 52rem;
+    text-align: center;
+    text-wrap: balance;
+  }
+
+  .home-lead-copy.is-intro p {
+    color: inherit;
+    font-size: inherit;
+    line-height: inherit;
+    margin: 0;
+    max-width: none;
+  }
+
+  .home-lead-copy.is-intro p strong {
+    color: var(--home-text);
+    font-weight: 600;
+  }
+
+  /* ---------- Research: the three cards, then a brace down to the slide ---------- */
+  /* the theme's prose styles gave the card title a 1.6em top margin; 24px from the eyebrow instead */
+  .home-focus-card h3 { margin-top: 0; }
+  .focus-eyebrow { margin-bottom: 1.5rem; }
+
+  .focus-flow .flow-h,
+  .focus-flow .flow-l {
+    color: #4b5862;
+  }
+
+  .home-focus-card > p:not(.focus-question) {
+    color: var(--home-muted);
+  }
+
+  .home-brace {
+    color: rgba(111, 127, 141, 0.62);
+    display: flex;
+    height: 44px;
+    margin: 1.75rem 0.75rem 1rem;
+  }
+
+  .home-brace svg {
+    flex: none;
+    height: 44px;
+    overflow: visible;
+  }
+
+  .home-brace svg:first-child,
+  .home-brace svg:last-child { width: 28px; }
+  .home-brace svg:nth-child(3) { width: 72px; }
+  .home-brace svg:last-child { transform: scaleX(-1); }
+
+  .home-brace i {
+    background: currentColor;
+    flex: 1 1 0;
+    height: 1.5px;
+    margin-top: 20.25px;
+  }
+
+  /* ---------- Shared shells for Publications and News ---------- */
+  /* the theme sets html { scroll-padding-top: <header height> } and --navbar-height on load;
+     cancel it so a Publications / News click puts the title 48px under the header */
+  .home-pubs-section,
+  .home-news-section {
+    scroll-margin-top: calc(2.5rem - var(--navbar-height, 0px));
+  }
+
+  .home-pubs-section .prose,
+  .home-news-section .prose {
+    max-width: none;
+    width: 100%;
+  }
+
+  .home-pubs-section > .flex > .mb-6,
+  .home-news-section > .flex > .mb-6 {
+    font-family: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, serif;
+    font-size: clamp(2.5rem, 4vw, 3.5rem);
+    letter-spacing: -0.04em;
+    line-height: 0.98;
+    margin-bottom: 2rem;
+    text-align: center;
+  }
+
+  /* these blocks sit inside the theme's large-type prose wrapper; reset to the page's own scale */
+  .home-pubs,
+  .home-news {
+    font-size: 1rem;
+    line-height: 1.6;
+  }
+
+  /* ---------- Publications: one sheet ---------- */
+  .home-pub-sheet {
+    padding: 0.9rem 2.2rem;
+  }
+
+  .home-pub-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .home-pub {
+    align-items: start;
+    border-radius: 16px;
+    column-gap: 1.4rem;
+    display: grid;
+    grid-template-columns: 5.2rem minmax(0, 1fr) auto;
+    margin: 0 -0.9rem;
+    padding: 1rem 0.9rem;
+    position: relative;
+    transition: background-color 0.22s ease;
+  }
+
+  /* hairline between entries; it steps aside for the hover tint */
+  .home-pub + .home-pub::before {
+    background: var(--row-hair);
+    content: "";
+    height: 1px;
+    left: 0.9rem;
+    position: absolute;
+    right: 0.9rem;
+    top: 0;
+    transition: opacity 0.22s ease;
+  }
+
+  .home-pub:hover { background: rgba(111, 127, 141, 0.075); }
+  .home-pub:hover::before,
+  .home-pub:hover + .home-pub::before { opacity: 0; }
+
+  .home-pub-venue {
+    padding-top: 0.22rem;
+  }
+
+  .home-pub-venue b {
+    color: var(--home-muted-on-bg);
+    display: block;
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    line-height: 1.2;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  .home-pub-venue i {
+    color: var(--home-muted);
+    display: block;
+    font-size: 0.78rem;
+    font-style: normal;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.06em;
+    line-height: 1.2;
+    margin-top: 0.3rem;
+  }
+
+  .home-pub-body { line-height: 1.36; }
+
+  .home-pub-title {
+    color: var(--home-text);
+    display: block;
+    font-family: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, serif;
+    font-size: 1.14rem;
+    font-weight: 600;
+    letter-spacing: -0.012em;
+    line-height: 1.36;
+    text-decoration: none;
+  }
+
+  /* the whole row is the link */
+  a.home-pub-title::after {
+    content: "";
+    inset: 0;
+    position: absolute;
+  }
+
+  .home-pub:hover a.home-pub-title {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.2em;
+  }
+
+  .home-pub-authors {
+    color: var(--home-muted);
+    font-size: 0.9rem;
+    line-height: 1.55;
+    margin: 0.32rem 0 0;
+  }
+
+  .home-pub-authors b {
+    color: var(--home-text);
+    font-weight: 600;
+  }
+
+  .home-pub-note {
+    justify-self: end;
+    padding-top: 0.1rem;
+  }
+
+  /* the field under the rank, centred on it: NLP in the talk's LLM blue, HCI in its human violet,
+     CogSci in its amber; a cross-disciplinary paper shows both, split by a middle dot */
+  .home-pubs .home-pub-note {
+    align-items: center;
+    display: flex;
+    flex-direction: column;
+    gap: 0.42rem;
+  }
+
+  .home-field {
+    align-items: baseline;
+    display: inline-flex;
+    font-size: 0.7rem;
+    gap: 0.3rem;
+    letter-spacing: 0.04em;
+    line-height: 1;
+    white-space: nowrap;
+  }
+
+  .home-field b { font-weight: 650; }
+  .home-field i { color: #a9b1b8; font-style: normal; }
+  .home-field .f-nlp { color: #285d9e; }
+  .home-field .f-hci { color: #6c46a0; }
+  .home-field .f-cog { color: #9a5f07; }
+
+  /* venue rank: CORE for conferences, JCR quartile for journals */
+  .home-rank i {
+    color: var(--home-muted);
+    font-size: 0.66rem;
+    font-style: normal;
+    letter-spacing: 0.1em;
+    margin-right: 0.38rem;
+  }
+
+  .home-rank b {
+    color: var(--home-text);
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0;
+  }
+
+  /* earlier years sit in a <details>; its summary stays in DOM order, under the latest-year rows,
+     closed ("Show N earlier papers") and open ("Show fewer"), so Tab order and the cursor agree */
+  .home-pub-more > summary {
+    align-items: center;
+    border-top: 1px solid var(--row-hair);
+    color: #4b5862;
+    cursor: pointer;
+    display: flex;
+    font-size: 0.88rem;
+    font-weight: 600;
+    gap: 0.45rem;
+    justify-content: center;
+    letter-spacing: 0.01em;
+    list-style: none;
+    margin: 0;
+    padding: 1.05rem 0 0.55rem;
+    transition: color 0.18s ease;
+    user-select: none;
+  }
+
+  .home-pub-more > summary::-webkit-details-marker { display: none; }
+
+  /* open: the row sits between two hairlines, so its text is centred between them */
+  .home-pub-more[open] > summary { padding: 0.85rem 0; }
+  .home-pub-more > summary:hover { color: var(--home-text); }
+
+  .home-pub-more > summary:focus-visible {
+    border-radius: 8px;
+    outline: 2px solid var(--home-accent);
+    outline-offset: 2px;
+  }
+
+  .home-pub-more > summary svg {
+    height: 0.8rem;
+    opacity: 0.7;
+    transition: transform 0.2s ease;
+    width: 0.8rem;
+  }
+
+  .home-pub-more[open] > summary svg { transform: rotate(180deg); }
+  .home-pub-more[open] > summary .when-closed,
+  .home-pub-more:not([open]) > summary .when-open { display: none; }
+
+  /* the first earlier row keeps a hairline above it */
+  .home-pub-more > .home-pub-list > .home-pub:first-child::before {
+    background: var(--row-hair);
+    content: "";
+    height: 1px;
+    left: 0.9rem;
+    position: absolute;
+    right: 0.9rem;
+    top: 0;
+    transition: opacity 0.22s ease;
+  }
+
+  .home-pub-more > .home-pub-list > .home-pub:first-child:hover::before { opacity: 0; }
+
+  .home-more {
+    margin: 1.7rem 0 0;
+    text-align: center;
+  }
+
+  .home-more a {
+    align-items: center;
+    background: rgba(255, 255, 255, 0.84);
+    border: 1px solid rgba(32, 45, 52, 0.07);
+    border-radius: 999px;
+    box-shadow: 0 8px 20px rgba(31, 42, 49, 0.05);
+    color: var(--home-text);
+    display: inline-flex;
+    font-family: "SF Pro Display", -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
+    font-size: 0.98rem;
+    font-weight: 600;
+    gap: 0.55rem;
+    padding: 0.85rem 1.6rem;
+    text-decoration: none;
+    transition: background-color 0.2s ease, transform 0.2s ease;
+  }
+
+  .home-more a:hover {
+    background: rgba(255, 255, 255, 0.96);
+    transform: translateY(-1px);
+  }
+
+  .home-more svg {
+    height: 0.82rem;
+    opacity: 0.6;
+    width: 0.82rem;
+  }
+
+  /* ---------- News: a list on the same sheet and grid as Publications, newest first ---------- */
+  .home-news-item:hover { background: none; }
+  .home-news-item:hover::before,
+  .home-news-item:hover + .home-pub::before { opacity: 1; }
+
+  .home-news-item time.home-pub-venue {
+    display: block;
+  }
+
+  .home-news-item h3.home-pub-title {
+    margin: 0;
+  }
+
+  /* ---------- Responsive ---------- */
+  @media (max-width: 1399.98px) {
+    :root { --masthead-photo: 164px; }
+    .home-masthead { gap: 2.5rem; }
+  }
+
+  /* when the left column is the taller one (1140–1269, where the six keywords take three rows), the Experience
+     rows share the slack evenly: every gap between two rows grows by the same amount, split equally above and
+     below its hairline, so the last row still sits on the bottom edge of Interests. Elsewhere Experience
+     sets the height and nothing moves. */
+  @media (min-width: 768px) {
+    .home-band-col:last-child { display: flex; flex-direction: column; }
+    .home-band-col:last-child > .home-band-group { display: flex; flex: 1 1 auto; flex-direction: column; }
+    .home-band-col:last-child .home-band-list { display: flex; flex: 1 1 auto; flex-direction: column; }
+    .home-band-col:last-child .home-band-item { align-content: center; flex: 2 1 auto; }
+    .home-band-col:last-child .home-band-item:first-child { align-content: start; flex-grow: 1; }
+    .home-band-col:last-child .home-band-item:last-child { align-content: end; flex-grow: 1; }
+  }
+
+  /* six keywords: 3 + 3 (evaluate | trust, align, support) wherever both rows fit, which keeps Interests on
+     the last Experience row; 2 + 2 + 2 in DOM order in a narrower column; in the narrowest, long pairs with
+     short (Evaluation | Eye Tracking, Judge | Alignment, Trustworthy | Mental Health) so every row holds two */
+  @container (max-width: 449.98px) {
+    .home-interests { max-width: 20.5rem; }
+  }
+
+  @container (max-width: 319.98px) {
+    .home-interests li:nth-child(1) { order: 1; }
+    .home-interests li:nth-child(3) { order: 2; }
+    .home-interests li:nth-child(2) { order: 3; }
+    .home-interests li:nth-child(5) { order: 4; }
+    .home-interests li:nth-child(4) { order: 5; }
+    .home-interests li:nth-child(6) { order: 6; }
+  }
+
+  /* the flow pill takes its own line only where it cannot fit: three-column cards under 1380
+     (card 03 needs a 299px row) and phones; single-column tablet cards keep it on the right */
+  @media (min-width: 992px) and (max-width: 1379.98px), (max-width: 479.98px) {
+    .focus-eyebrow {
+      column-gap: 0.7rem;
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      row-gap: 0.6rem;
+    }
+
+    .focus-flow { grid-column: 1 / -1; justify-self: start; margin-left: 0; }
+  }
+
+  @media (max-width: 1199.98px) {
+    .home-focus-card { padding: 1.7rem 1.5rem 1.5rem; }
+    .home-band-item b { font-size: 0.95rem; }
+  }
+
+  /* under 1140 the year sits above the entry */
+  @media (max-width: 1139.98px) {
+    .home-band-item { grid-template-columns: minmax(0, 1fr); row-gap: 0.18rem; }
+  }
+
+  @media (max-width: 991.98px) {
+    :root { --home-wide: 100%; --bio-divider: 1.5rem; }
+    .home-band { margin-top: 3rem; padding-bottom: 2rem; padding-top: 1.9rem; }
+  }
+
+  /* phone: one centred stack, then the band in one column */
+  @media (max-width: 767.98px) {
+    :root { --masthead-photo: 148px; }
+
+    .home-masthead {
+      align-items: center;
+      flex-direction: column;
+      gap: 1.4rem;
+      text-align: center;
+    }
+
+    .home-masthead-text { min-height: 0; }
+    .home-hero-section .home-masthead-name { font-size: 2.4rem; line-height: 1; }
+    .home-masthead-role { margin-top: 0.75rem; }
+    .home-masthead-org { margin-top: 0.15rem; }
+    .home-masthead-org .org-city { display: block; }
+    .home-masthead-org .org-city::before { content: none; }
+    .home-masthead-actions { justify-content: center; margin-top: 1.1rem; }
+
+    .home-band {
+      grid-template-columns: minmax(0, 1fr);
+      margin-top: 2.4rem;
+      padding: 1.6rem 1rem 1.7rem;
+    }
+
+    .home-band .home-band-rule { display: none; }
+    .home-band-col,
+    .home-band-col:first-child { container-type: normal; display: contents; grid-template-rows: none; }
+    .home-band-group--edu { order: 1; }
+    .home-band-group--exp { order: 2; }
+    .home-band-statement { order: 3; }
+    .home-band-group--interests { grid-row: auto; order: 4; }
+
+    .home-band-group--exp {
+      border-top: 1px solid var(--bio-hair);
+      margin-top: 1.7rem;
+      padding-top: 1.5rem;
+    }
+
+    .home-band-statement {
+      border-top-color: var(--bio-hair);
+      margin: 1.7rem 0 1.4rem;
+      padding: 1.5rem 0 1.4rem;
+    }
+
+    /* tighter pills on a phone */
+    .home-interests { gap: 0.3rem; }
+    .home-interests li { padding: 0.3rem 0.52rem; }
+
+    .home-brace { margin-inline: 0.25rem; }
+
+    .home-pub-sheet { padding: 0.5rem 1.2rem; }
+
+    .home-pub {
+      grid-template-columns: minmax(0, 1fr) auto;
+      row-gap: 0.45rem;
+    }
+
+    .home-pub-venue,
+    .home-news-item time.home-pub-venue {
+      align-items: baseline;
+      display: flex;
+      gap: 0.5rem;
+      grid-column: 1;
+      grid-row: 1;
+      padding: 0;
+    }
+
+    .home-pub-venue i { margin: 0; }
+    .home-pub-note { grid-column: 2; grid-row: 1; padding: 0; }
+    .home-pub-body { grid-column: 1 / -1; }
+
+    /* on a phone the field sits to the left of the rank, on the venue line */
+    .home-pubs .home-pub-note { flex-direction: row-reverse; gap: 0.55rem; }
+  }
+
+  /* under 360 the pairs no longer fit at 0.74rem: smaller keyword pills keep the 2 / 2 / 2 rows */
+  /* on a phone the band column is no container, so the same three layouts go by the viewport,
+     sized for the phone's tighter pills: 3 + 3 from 540, 2 + 2 + 2 below, paired below 380 */
+  @media (min-width: 540px) and (max-width: 767.98px) {
+    .home-interests { max-width: 28rem; }
+  }
+
+  @media (max-width: 539.98px) {
+    .home-interests { max-width: 20rem; }
+  }
+
+  @media (max-width: 379.98px) {
+    .home-interests li:nth-child(1) { order: 1; }
+    .home-interests li:nth-child(3) { order: 2; }
+    .home-interests li:nth-child(2) { order: 3; }
+    .home-interests li:nth-child(5) { order: 4; }
+    .home-interests li:nth-child(4) { order: 5; }
+    .home-interests li:nth-child(6) { order: 6; }
+  }
+
+  @media (max-width: 359.98px) {
+    .home-interests { gap: 0.25rem; }
+    .home-interests li { font-size: 0.66rem; letter-spacing: 0; padding: 0.28rem 0.42rem; }
+  }
+</style>
+
+<script>
+  (function () {
+    // "Watch the research talk" opens the same full-screen deck as the slide preview in the
+    // Research section; without that preview (or without JS) it is a plain link to /slides/.
+    function start() {
+      document.querySelectorAll("[data-open-talk]").forEach(function (a) {
+        a.addEventListener("click", function (e) {
+          var poster = document.querySelector(".home-overview-image");
+          if (!poster || e.metaKey || e.ctrlKey || e.shiftKey) return;
+          e.preventDefault();
+          poster.click();
+        });
+      });
+    }
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", start);
+    } else {
+      start();
+    }
+  })();
+</script>
+
+<!-- Research overview → slide 3 of the talk ("Research Motivation"), drawn natively; click to open the full talk -->
 <style>
   /* The overview image becomes a clickable, gently animated slide poster. */
   .home-overview-image {
@@ -788,10 +1687,10 @@
     cursor: zoom-out;
     border-radius: 24px;
     outline: none;
-    /* Live slide is 16:9; screenshot below paints instantly and is the fallback. */
-    aspect-ratio: 16 / 9;
+    /* the crop of slide 3 that holds the loop (stage 140..1780 x 120..1040) */
+    aspect-ratio: 1640 / 920;
     overflow: hidden;
-    background: #fff url("/uploads/research_overview.png") center / cover no-repeat;
+    background: #fff;
     box-shadow: 0 18px 44px rgba(31, 42, 49, 0.12);
     transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.5s ease;
   }
@@ -806,27 +1705,6 @@
     transform: scale(1.02);
   }
 
-  /* The live deck, scaled to fill; non-interactive — the poster overlay owns clicks. */
-  .home-overview-live {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    border: 0;
-    display: block;
-    pointer-events: none;
-    opacity: 0;
-    animation: overviewLiveIn 0.8s ease 0.25s forwards;
-  }
-
-  @keyframes overviewLiveIn {
-    to { opacity: 1; }
-  }
-
-  .home-overview-image img {
-    transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.5s ease;
-  }
-
   /* Slow animated gradient ring — the "living slide" feel, subtle by default */
   .home-overview-image::after {
     content: "";
@@ -835,7 +1713,7 @@
     border-radius: 24px;
     padding: 3px;
     z-index: 2;
-    background: linear-gradient(120deg, #8a7bb0, #5b86c4, #4bb3a3, #8a7bb0);
+    background: linear-gradient(120deg, #6c46a0, #285d9e, #d08a17, #6c46a0);
     background-size: 300% 300%;
     -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
     -webkit-mask-composite: xor;
@@ -857,86 +1735,88 @@
     100% { background-position: 0% 50%; }
   }
 
+  /* a quiet caption bottom-left, and the way into the talk bottom-right */
   .overview-badge {
     position: absolute;
-    left: 18px;
-    top: 18px;
-    display: inline-flex;
-    align-items: center;
-    gap: 0.45rem;
-    background: rgba(20, 28, 34, 0.72);
-    color: #fff;
-    font: 700 0.66rem/1 "SF Pro Display", -apple-system, BlinkMacSystemFont, sans-serif;
+    left: 24px;
+    bottom: 22px;
+    color: #8a949c;
+    font: 700 0.64rem/1 "SF Pro Display", -apple-system, BlinkMacSystemFont, sans-serif;
     letter-spacing: 0.14em;
     text-transform: uppercase;
-    padding: 0.42rem 0.72rem;
-    border-radius: 999px;
-    backdrop-filter: blur(6px);
     pointer-events: none;
   }
 
-  .overview-play {
+  .overview-watch {
     position: absolute;
-    inset: 0;
-    margin: auto;
-    width: 74px;
-    height: 74px;
-    border-radius: 999px;
-    display: grid;
-    place-items: center;
-    background: rgba(255, 255, 255, 0.92);
-    box-shadow: 0 12px 32px rgba(31, 42, 49, 0.3);
-    color: #1f2a31;
-    pointer-events: none;
-    transition: transform 0.3s ease, background-color 0.3s ease;
-  }
-
-  .overview-play svg {
-    width: 26px;
-    height: 26px;
-    margin-left: 4px;
-  }
-
-  .overview-play::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    border-radius: 999px;
-    border: 2px solid rgba(255, 255, 255, 0.85);
-    animation: overviewPulse 2.6s ease-out infinite;
-  }
-
-  @keyframes overviewPulse {
-    0% { transform: scale(1); opacity: 0.75; }
-    100% { transform: scale(1.85); opacity: 0; }
-  }
-
-  .home-overview-image:hover .overview-play,
-  .home-overview-image:focus-visible .overview-play {
-    transform: scale(1.06);
-    background: #fff;
-  }
-
-  .overview-hint {
-    position: absolute;
-    left: 0;
-    right: 0;
+    right: 18px;
     bottom: 16px;
-    text-align: center;
-    pointer-events: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    height: 2.1rem;
+    padding: 0 1rem 0 0.85rem;
+    border-radius: 999px;
+    background: #1f2a31;
     color: #fff;
-    font: 600 0.9rem/1.2 "SF Pro Display", -apple-system, BlinkMacSystemFont, sans-serif;
-    text-shadow: 0 2px 12px rgba(0, 0, 0, 0.5);
-    opacity: 0;
-    transform: translateY(6px);
-    transition: opacity 0.3s ease, transform 0.3s ease;
+    font: 600 0.8rem/1 "SF Pro Display", -apple-system, BlinkMacSystemFont, sans-serif;
+    letter-spacing: -0.005em;
+    box-shadow: 0 8px 18px rgba(31, 42, 49, 0.16);
+    pointer-events: none;
+    transition: background-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
   }
 
-  .home-overview-image:hover .overview-hint,
-  .home-overview-image:focus-visible .overview-hint {
-    opacity: 1;
-    transform: none;
+  .overview-watch svg {
+    width: 0.62rem;
+    height: 0.62rem;
   }
+
+  .home-overview-image:hover .overview-watch,
+  .home-overview-image:focus-visible .overview-watch {
+    background: #11191e;
+    box-shadow: 0 12px 24px rgba(31, 42, 49, 0.22);
+    transform: translateY(-1px);
+  }
+
+  @media (max-width: 575.98px) {
+    .overview-badge { display: none; }
+    .overview-watch { right: 10px; bottom: 10px; width: 2rem; height: 2rem; padding: 0; justify-content: center; }
+    .overview-watch span { display: none; }
+    .overview-watch svg { margin-left: 2px; }
+  }
+
+  /* the loop of slide 3, drawn natively (scripts: loop_fig.py); sizes in stage px, scaled by the viewBox */
+  .hl-art { position: absolute; inset: 0; width: 100%; height: 100%; display: block; overflow: visible; }
+  .hl-art text { font-kerning: normal; }
+  .hl-lead, .hl-ln { font-family: "Avenir Next", "Segoe UI", sans-serif; fill: #4f5b65; }
+  .hl-lead { font-size: 34px; letter-spacing: -0.006em; }
+  .hl-q, .hl-take { font-weight: 600; }
+  .hl-ln { font-size: 24px; }
+  .hl-to { fill: #a9b1b8; }
+  .hl-lab, .hl-name, .hl-centre { font-family: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, serif; }
+  .hl-lab { font-size: 32px; font-weight: 700; letter-spacing: -0.01em; fill: #1f2a31; }
+  .hl-name { font-size: 42px; font-style: italic; }
+  .hl-centre { font-size: 46px; font-style: italic; letter-spacing: -0.005em; fill: #1f2a31; }
+  .hl-tw { font-weight: 700; }
+  /* light pulses, the slide's timing: Evaluate sweeps both sides, feedback reaches the LLM (one biased pulse dies on the way), support returns */
+  .hl-p { opacity: 0; stroke-dasharray: .09 2; stroke-dashoffset: .1; }
+  .hl-p-ev { stroke: #6c46a0; stroke-width: 2; stroke-dasharray: .045 2; stroke-dashoffset: .05; }
+  .hl-p-fb1, .hl-p-fb2 { stroke: #285d9e; stroke-width: 4; }
+  .hl-p-bias { stroke: #8e1b26; stroke-width: 4; }
+  .hl-p-su1 { stroke: #f0c67c; stroke-width: 3.6; }
+  .hl-p-su2 { stroke: #d08a17; stroke-width: 4; }
+  .is-live .hl-p-ev { animation: hlEv 8s .6s infinite; }
+  .is-live .hl-p-fb1 { animation: hlFb1 8s .6s infinite; }
+  .is-live .hl-p-bias { animation: hlBias 8s .6s infinite; }
+  .is-live .hl-p-fb2 { animation: hlFb2 8s .6s infinite; }
+  .is-live .hl-p-su1 { animation: hlSu1 8s .6s infinite; }
+  .is-live .hl-p-su2 { animation: hlSu2 8s .6s infinite; }
+  @keyframes hlEv { 0% { stroke-dashoffset: .05; opacity: 1; animation-timing-function: cubic-bezier(.4,0,.35,1); } 18% { stroke-dashoffset: -1; opacity: 1; } 18.1%, 100% { stroke-dashoffset: -1; opacity: 0; } }
+  @keyframes hlFb1 { 0%, 24% { stroke-dashoffset: .1; opacity: 1; animation-timing-function: cubic-bezier(.4,0,.9,.7); } 36% { stroke-dashoffset: -1; opacity: 1; } 36.1%, 100% { stroke-dashoffset: -1; opacity: 0; } }
+  @keyframes hlBias { 0%, 30% { stroke-dashoffset: .1; opacity: 1; animation-timing-function: cubic-bezier(.35,0,.3,1); } 41.5% { stroke-dashoffset: -.83; opacity: 1; } 48%, 100% { stroke-dashoffset: -.83; opacity: 0; } }
+  @keyframes hlFb2 { 0%, 38% { stroke-dashoffset: .1; opacity: 1; animation-timing-function: cubic-bezier(.1,.3,.35,1); } 50% { stroke-dashoffset: -1; opacity: 1; } 50.1%, 100% { stroke-dashoffset: -1; opacity: 0; } }
+  @keyframes hlSu1 { 0%, 58% { stroke-dashoffset: .1; opacity: 1; animation-timing-function: cubic-bezier(.4,0,.9,.7); } 70% { stroke-dashoffset: -1; opacity: 1; } 70.1%, 100% { stroke-dashoffset: -1; opacity: 0; } }
+  @keyframes hlSu2 { 0%, 72% { stroke-dashoffset: .1; opacity: 1; animation-timing-function: cubic-bezier(.1,.3,.35,1); } 84% { stroke-dashoffset: -1; opacity: 1; } 84.1%, 100% { stroke-dashoffset: -1; opacity: 0; } }
 
   /* Fullscreen zoom-out portal that hosts the live slide deck. */
   .slides-portal {
@@ -1009,10 +1889,9 @@
 
   @media (prefers-reduced-motion: reduce) {
     .home-overview-image::after,
-    .overview-play::before {
-      animation: none;
+    .hl-p {
+      animation: none !important;
     }
-    .home-overview-image img,
     .slides-portal .portal-stage {
       transition: opacity 0.2s ease;
     }
@@ -1033,25 +1912,33 @@
     poster.setAttribute("tabindex", "0");
     poster.setAttribute(
       "aria-label",
-      "Play the research talk — zoom out and start from slide 1"
+      "Research motivation: LLMs learn from humans and humans rely on LLMs. Can we trust this loop? " +
+        "1 Evaluate both, 2 Align: learn selectively, 3 Support: adaptive support. Open the research talk"
     );
 
     var badge = document.createElement("span");
     badge.className = "overview-badge";
-    badge.textContent = "Slide 11 · Research Vision";
+    badge.textContent = "Slide 3 · Research Motivation";
 
-    var play = document.createElement("span");
-    play.className = "overview-play";
-    play.innerHTML =
-      '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>';
-
-    var hint = document.createElement("span");
-    hint.className = "overview-hint";
-    hint.textContent = "Click to watch the talk from the start";
+    var watch = document.createElement("span");
+    watch.className = "overview-watch";
+    watch.innerHTML =
+      '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 3.5v17l14-8.5z"/></svg><span>Watch the talk</span>';
 
     poster.appendChild(badge);
-    poster.appendChild(play);
-    poster.appendChild(hint);
+    poster.appendChild(watch);
+
+    // the light pulses travel the loop only once the figure is on screen
+    if ("IntersectionObserver" in window) {
+      var seen = new IntersectionObserver(function (entries) {
+        entries.forEach(function (e) {
+          if (e.isIntersecting) { poster.classList.add("is-live"); seen.disconnect(); }
+        });
+      }, { threshold: 0.25 });
+      seen.observe(poster);
+    } else {
+      poster.classList.add("is-live");
+    }
 
     // --- Build the fullscreen zoom-out portal once ---
     var SLIDES_URL = "/slides/"; // no hash → the talk always opens from slide 1
@@ -1321,4 +2208,151 @@
     }
   }
 </style>
-{{ end }}
+{{ end }}<!-- Site header and footer, every page: no site name, the menu centred, CV as the last item; quiet footer links. -->
+<style>
+  #site-header .navbar {
+    align-items: center;
+    background: rgba(251, 250, 247, 0.86);
+    -webkit-backdrop-filter: blur(16px);
+    backdrop-filter: blur(16px);
+    border-bottom: 1px solid rgba(32, 45, 52, 0.08);
+    font-family: "Avenir Next", "Segoe UI", sans-serif;
+    min-height: 4.5rem;
+    padding-inline: clamp(1rem, 3vw, 2.5rem);
+  }
+
+  /* the theme wraps the bar in a white frame with its own shadow; the bar itself is the header */
+  #site-header.header {
+    background: transparent;
+    box-shadow: none;
+    padding: 0;
+  }
+
+  /* the site name is not shown in the header; the page itself carries it */
+  #site-header .navbar .navbar-brand {
+    display: none;
+  }
+
+  #site-header .nav-link {
+    align-items: center;
+    border-radius: 999px;
+    color: #5b6872;
+    display: inline-flex;
+    font-size: 0.92rem;
+    font-weight: 500;
+    gap: 0.3rem;
+    letter-spacing: 0.005em;
+    padding: 0.5rem 0.9rem;
+    position: relative;
+    transition: color 0.18s ease, background-color 0.18s ease;
+  }
+
+  #site-header .nav-link:hover {
+    background: rgba(111, 127, 141, 0.1);
+    color: #1f2a31;
+  }
+
+  #site-header .nav-link.active {
+    color: #1f2a31;
+    font-weight: 600;
+  }
+
+  /* a dot under the current page */
+  #site-header .nav-link.active::after {
+    background: #6f7f8d;
+    border-radius: 50%;
+    bottom: 0.05rem;
+    content: "";
+    height: 4px;
+    left: 50%;
+    position: absolute;
+    transform: translateX(-50%);
+    width: 4px;
+  }
+
+  /* CV opens the PDF in a new tab: a small arrow says so */
+  #site-header .nav-link svg {
+    height: 0.58rem;
+    opacity: 0.55;
+    width: 0.58rem;
+  }
+
+  /* under 1024 the five items still fit on one row, so the menu stays, centred, and the hamburger goes */
+  @media (max-width: 1023.98px) {
+    #site-header .navbar { justify-content: center; }
+    #site-header label[for="nav-toggle"] { display: none; }
+    #site-header .navbar > div:last-child { display: none; }
+
+    #site-header #nav-menu {
+      display: flex !important;
+      flex-wrap: nowrap;
+      gap: 0.15rem;
+      justify-content: center;
+      padding-bottom: 0;
+      width: auto;
+    }
+
+    #site-header .nav-item { margin: 0; }
+  }
+
+  @media (max-width: 479.98px) {
+    #site-header .navbar { min-height: 3.9rem; padding-inline: 0.4rem; }
+    #site-header .nav-link { font-size: 0.82rem; padding: 0.45rem 0.5rem; }
+  }
+
+  @media (max-width: 359.98px) {
+    #site-header .nav-link { font-size: 0.76rem; padding: 0.45rem 0.36rem; }
+  }
+
+  /* footer: the theme's default was blue underlined links with 16px under the last line */
+  .page-footer footer {
+    color: #5b6872;
+    margin-bottom: 3.5rem;
+    margin-top: 2.5rem;
+  }
+
+  .page-footer .powered-by a {
+    color: #5b6872;
+    text-decoration-color: rgba(32, 45, 52, 0.3);
+    text-underline-offset: 0.2em;
+  }
+
+  .page-footer .powered-by a:hover { color: #1f2a31; }
+
+  @media (min-width: 1024px) {
+    #site-header .navbar {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+    }
+
+    #site-header #nav-menu {
+      gap: 0.6rem;
+      justify-self: center;
+    }
+
+    #site-header .navbar > div:last-child {
+      justify-self: end;
+    }
+  }
+</style>
+
+<script>
+  (function () {
+    // The CV item opens in a new tab and carries a small arrow.
+    function start() {
+      var link = document.querySelector("#site-header #nav-menu a[href$='resume.pdf']");
+      if (!link || link.querySelector("svg")) return;
+      link.setAttribute("target", "_blank");
+      link.setAttribute("rel", "noopener");
+      link.insertAdjacentHTML(
+        "beforeend",
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg>'
+      );
+    }
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", start);
+    } else {
+      start();
+    }
+  })();
+</script>

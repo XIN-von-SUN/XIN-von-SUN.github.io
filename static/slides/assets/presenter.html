@@ -1,0 +1,342 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Presenter view</title>
+<style>
+  :root { --bg: #141518; --line: #2b2e34; --text: #ecebe6; --muted: #8e9199; --key: #e7b9a3; --late: #f2a54e; --early: #7fbbe2; --ok: #8ccb9f; }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { height: 100%; background: var(--bg); color: var(--text); font: 16px/1.4 -apple-system, BlinkMacSystemFont, "Helvetica Neue", "PingFang SC", sans-serif; }
+  body { display: grid; grid-template-rows: auto 1fr; height: 100vh; overflow: hidden; }
+  [hidden] { display: none !important; }
+
+  header { display: flex; align-items: center; gap: 16px; padding: 12px 24px; border-bottom: 1px solid var(--line); }
+  #where { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 17px; }
+  #where b { color: var(--muted); font-weight: 500; font-variant-numeric: tabular-nums; margin-right: 12px; }
+  #where i { color: var(--key); font-style: normal; }
+  #scriptName { color: var(--muted); font-size: 13px; white-space: nowrap; }
+  .btn { background: none; border: 1px solid var(--line); border-radius: 6px; color: var(--muted); padding: 6px 12px; font: inherit; font-size: 14px; cursor: pointer; }
+  .btn:hover:not(:disabled) { color: var(--text); border-color: #4a4e56; }
+  .btn:disabled { opacity: .35; cursor: default; }
+  /* EN | 中文: which script is shown (only when both are loaded) */
+  .lang { display: flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+  .lang button { background: none; border: 0; color: var(--muted); padding: 6px 12px; font: inherit; font-size: 14px; cursor: pointer; }
+  .lang button + button { border-left: 1px solid var(--line); }
+  .lang button:hover:not(:disabled) { color: var(--text); }
+  .lang button.on { background: #2b2e34; color: var(--text); }
+  .lang button:disabled { opacity: .35; cursor: default; }
+
+  main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(340px, 34%); min-height: 0; }
+  #script { display: flex; flex-direction: column; min-height: 0; padding: 26px 40px 26px 32px; }
+  #key { color: var(--key); font-size: 20px; line-height: 1.5; padding-bottom: 14px; margin-bottom: 18px; border-bottom: 1px solid var(--line); }
+  #text { flex: 1; min-height: 0; overflow: auto; font-size: 30px; line-height: 1.42; }
+  #text .gap { height: .5em; }
+  #text .cue { color: var(--muted); font-size: .6em; margin: .2em 0; }
+  #text strong { color: #ffd58f; font-weight: 700; }  /* **…** in the script: the point to slow down on */
+  #text .note { color: var(--muted); font-size: 20px; line-height: 1.6; }
+  #text .note .btn { margin-top: 14px; font-size: 16px; color: var(--text); }
+
+  aside { display: flex; flex-direction: column; gap: 24px; min-height: 0; padding: 24px; border-left: 1px solid var(--line); }
+  .clock { display: flex; align-items: baseline; gap: 10px; font-variant-numeric: tabular-nums; }
+  #elapsed { font-size: 64px; font-weight: 300; line-height: 1; }
+  #planTotal { color: var(--muted); font-size: 20px; }
+  .rows { display: grid; gap: 6px; margin-top: 12px; font-size: 17px; font-variant-numeric: tabular-nums; }
+  .over { color: var(--late); }
+  #pace.late { color: var(--late); } #pace.early { color: var(--early); } #pace.ok { color: var(--ok); }
+  .timer-btns { display: flex; gap: 8px; margin-top: 14px; }
+  .label { color: var(--muted); font-size: 13px; margin-bottom: 6px; }
+  .frame { position: relative; aspect-ratio: 16 / 9; background: #fff; border-radius: 4px; overflow: hidden; }
+  .frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; pointer-events: none; }
+  .hint { margin-top: auto; color: var(--muted); font-size: 13px; line-height: 1.7; }
+  #offline { position: fixed; left: 0; right: 0; bottom: 0; padding: 9px 24px; background: #5b2b2b; color: #fff; font-size: 14px; }
+</style>
+</head>
+<body>
+<header>
+  <div id="where">—</div>
+  <span id="scriptName"></span>
+  <div class="lang" id="lang" role="group" aria-label="讲稿语言 (L)" hidden>
+    <button type="button" data-lang="en">EN</button><button type="button" data-lang="zh">中文</button>
+  </div>
+  <button type="button" class="btn" id="loadBtn">载入讲稿</button>
+  <input type="file" id="file" accept=".md,.markdown,.txt,text/markdown,text/plain" multiple hidden>
+</header>
+<main>
+  <section id="script">
+    <div id="key" hidden></div>
+    <div id="text"></div>
+  </section>
+  <aside>
+    <div>
+      <div class="clock"><span id="elapsed">00:00</span><span id="planTotal"></span></div>
+      <div class="rows">
+        <div id="page"></div>
+        <div id="pace"></div>
+      </div>
+      <div class="timer-btns">
+        <button type="button" class="btn" id="startBtn">开始计时 (T)</button>
+        <button type="button" class="btn" id="resetBtn" disabled>重置</button>
+      </div>
+    </div>
+    <div>
+      <div class="label">当前页</div>
+      <div class="frame"><iframe id="preview" title="Current slide" inert tabindex="-1"></iframe></div>
+    </div>
+    <div class="hint">→ / PageDown　下一段（含 card）<br>← / PageUp　上一段<br>空格　下一段；在 card 里：退出 card<br>Esc　退出 card<br>T　开始 / 暂停计时<br>L　切换中 / 英讲稿<br>在这里或幻灯片窗口按键，效果相同。</div>
+  </aside>
+</main>
+<div id="offline" hidden>没有连接到幻灯片窗口。请在幻灯片里按 P 打开演讲者视图。</div>
+
+<script>
+/* Presenter view for the HTML decks. The deck opens this page with ?deck=<file> and answers every hello with its
+   state (slide, open card); this page shows the script section for that state, a timer against the
+   script's plan, and a silent copy of the current step. Keys pressed here are sent to the deck, which owns the step
+   order, so this window and the slides window step the same way.
+   The script is a Markdown file: a deployed deck carries it next to this page (script.md, written by deploy.command);
+   otherwise the speaker chooses a local file, which stays in this browser (localStorage), never in the deck. */
+const $ = id => document.getElementById(id);
+const deckParam = new URLSearchParams(location.search).get('deck') || '';
+const deckFile = /^[\w.-]+\.html$/.test(deckParam) ? deckParam : 'index.html';
+/* ?skip=10: pages the deck leaves out of this talk (deck opened with ?mbg). Their script stays readable if the
+   speaker opens such a page anyway, but it no longer counts in the timing plan. */
+const skip = new Set((new URLSearchParams(location.search).get('skip') || '').split(',').map(Number).filter(n => n > 0));
+const storeKey = 'xs-presenter-script:' + deckFile;
+const fmt = s => { s = Math.max(0, Math.round(s)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+/* ---------- the script: "### <n> · Title · m:ss" for a slide, "### Card · Name (slideId) · m:ss" for a card ---------- */
+let steps = null, planStart = [], planTotal = 0;
+function parseScript(md) {
+  md = md.replace(/<!--[\s\S]*?-->/g, '');  /* <!-- … --> is a note for the author (e.g. the original text before cutting): never shown */
+  const out = [];
+  let slide = 0;
+  for (const block of md.split(/^### /m).slice(1)) {
+    const lines = block.split('\n');
+    const head = lines[0].trim();
+    const t = head.match(/·\s*(\d+):(\d{2})\s*$/);
+    const name = head.replace(/\s*·\s*\d+:\d{2}\s*$/, '');
+    const card = (name.match(/\((slide[\w-]+)\)/) || [])[1] || null;
+    const num = name.match(/^(\d+)\s*·/);
+    if (!card && !num) continue;
+    if (!card) slide = Number(num[1]);
+    let key = '';
+    const body = [];
+    for (const raw of lines.slice(1)) {
+      const line = raw.trim();
+      if (line === '---') break;
+      if (/^(要点|Key)[:：]/i.test(line)) key = line.replace(/^(要点|Key)[:：]\s*/i, '');  /* 要点： (Chinese script) or Key: (English script) */
+      else body.push(line);
+    }
+    while (body.length && !body[0]) body.shift();
+    while (body.length && !body[body.length - 1]) body.pop();
+    out.push({ slide, card, secs: t ? Number(t[1]) * 60 + Number(t[2]) : 0, label: name.replace(/\s*\(slide[\w-]+\)/, ''), key, body });
+  }
+  return out;
+}
+function useScript(name, md) {
+  const parsed = parseScript(md);
+  if (!parsed.length) { alert('这个文件里没有找到讲稿段落（### 开头的标题）。'); return false; }
+  steps = parsed;
+  planStart = [];
+  planTotal = 0;
+  for (const s of steps) { s.extra = skip.has(s.slide); planStart.push(planTotal); if (!s.extra) planTotal += s.secs; }
+  $('scriptName').textContent = name;
+  $('loadBtn').textContent = '更换讲稿';
+  return true;
+}
+/* ---------- two scripts, one per language: English ("Key:") and Chinese ("要点：", or a file name ending in _zh.md).
+   The EN | 中文 buttons or L switch between them at any moment: same place in the talk, the timer keeps running.
+   The last choice is remembered in this browser; a deck's first open uses the deployed default (English). ---------- */
+const scripts = {}, picked = {};
+const langOf = (name, text) => /_zh\.(md|markdown|txt)$/i.test(name) || /^\s*要点[:：]/m.test(text) ? 'zh' : 'en';
+const langKey = 'xs-presenter-lang:' + deckFile;
+let lang = null, savedLang = null, ready = false;  /* ready: the deck-state code below has run */
+try { savedLang = localStorage.getItem(langKey); } catch (e) {}
+function langUi() {
+  $('lang').hidden = !(scripts.en && scripts.zh);
+  for (const b of $('lang').querySelectorAll('button')) {
+    b.classList.toggle('on', b.dataset.lang === lang);
+    b.setAttribute('aria-pressed', String(b.dataset.lang === lang));
+    b.disabled = !scripts[b.dataset.lang];
+  }
+}
+/* show language l (or the other one if l has no script); before the deck state exists, only the script is set */
+function showLang(l, remember) {
+  if (!scripts[l]) l = scripts.en ? 'en' : scripts.zh ? 'zh' : null;
+  if (!l || !useScript(scripts[l].name, scripts[l].text)) return;
+  lang = l;
+  if (remember) try { localStorage.setItem(langKey, l); } catch (e) {}
+  langUi();
+  if (ready) { idx = locate(); render(); }
+}
+const switchLang = () => { if (scripts.en && scripts.zh) showLang(lang === 'zh' ? 'en' : 'zh', true); };
+$('lang').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { b.blur(); showLang(b.dataset.lang, true); } });
+
+/* files chosen here are kept in this browser, one per language (older single-script storage is read once) */
+try {
+  for (const l of ['en', 'zh']) { const s = JSON.parse(localStorage.getItem(storeKey + ':' + l) || 'null'); if (s) scripts[l] = s; }
+  const old = JSON.parse(localStorage.getItem(storeKey) || 'null');
+  if (old && !scripts[langOf(old.name, old.text)]) scripts[langOf(old.name, old.text)] = old;
+} catch (e) {}
+showLang(savedLang, false);
+$('loadBtn').addEventListener('click', e => { e.currentTarget.blur(); $('file').click(); });
+$('file').addEventListener('change', async () => {
+  const files = [...$('file').files];
+  $('file').value = '';
+  let last = null;
+  for (const f of files) {
+    const text = await f.text();
+    if (!parseScript(text).length) { alert(`${f.name}：这个文件里没有找到讲稿段落（### 开头的标题）。`); continue; }
+    const l = langOf(f.name, text);
+    scripts[l] = { name: f.name, text };
+    picked[l] = true;
+    last = l;
+    try { localStorage.setItem(storeKey + ':' + l, JSON.stringify(scripts[l])); } catch (e) {}
+  }
+  if (last) showLang(last, true);
+});
+
+/* the deployed scripts are fetched fresh on every open, so a redeploy updates them; a file chosen in this window wins.
+   scripts.json (written by deploy.command) lists them and the default language; without it, script.md alone. */
+if (location.protocol !== 'file:') {
+  const get = f => fetch(f, { cache: 'no-cache' }).then(r => r.ok ? r.text() : null).catch(() => null);
+  get('scripts.json').then(j => { try { return JSON.parse(j); } catch (e) { return null; } }).then(async m => {
+    const files = m && Array.isArray(m.files) ? m.files.filter(f => /^[\w.-]+\.md$/.test(f)) : ['script.md'];
+    let got = false;
+    for (const f of files) {
+      const text = await get(f);
+      if (!text || !parseScript(text).length) continue;
+      const l = langOf(f, text);
+      if (picked[l]) continue;
+      scripts[l] = { name: (l === 'zh' ? '中文' : '英文') + '讲稿（随网页部署）', text };
+      got = true;
+    }
+    if (got) showLang(picked[lang] ? lang : (savedLang || (m && m.default) || 'en'), false);
+  });
+}
+
+/* ---------- the deck's state and navigation ---------- */
+let st = null, lastSeen = 0, idx = -1, offScript = false;
+const deck = () => (window.opener && !window.opener.closed ? window.opener : null);
+function hello() { const d = deck(); if (d) d.postMessage({ type: 'xs-presenter-hello' }, '*'); }
+function locate() {
+  offScript = false;
+  if (!steps || !st) return -1;
+  if (st.card) {
+    const i = steps.findIndex(s => s.card === st.card);
+    if (i >= 0) return i;
+    offScript = true;
+  }
+  return steps.findIndex(s => !s.card && s.slide === st.slide);
+}
+function send(key) { const d = deck(); if (d) d.postMessage({ type: 'xs-deck-key', key }, '*'); }
+/* back on a slide after closing one of its cards, the plan continues from that card */
+function planIdx() {
+  if (steps && st && !st.card && st.after) { const i = steps.findIndex(s => s.card === st.after); if (i >= 0) return steps[i].extra ? -1 : i; }
+  return offScript || (idx >= 0 && steps[idx].extra) ? -1 : idx;
+}
+addEventListener('message', e => {
+  if (e.source !== deck() || !e.data || e.data.type !== 'xs-deck-state') return;
+  const prev = st;
+  st = e.data;
+  lastSeen = Date.now();
+  $('offline').hidden = true;
+  if (!prev || prev.slide !== st.slide || prev.card !== st.card) { enterStep(); render(); }
+});
+setInterval(() => { hello(); if (Date.now() - lastSeen > 2500) $('offline').hidden = false; }, 1000);
+hello();
+
+/* ---------- timer ---------- */
+let running = false, startedAt = 0, banked = 0, stepAt = 0;
+const elapsed = () => (banked + (running ? Date.now() - startedAt : 0)) / 1000;
+function enterStep() { idx = locate(); stepAt = elapsed(); }
+function toggleTimer() {
+  if (running) { banked += Date.now() - startedAt; running = false; }
+  else { startedAt = Date.now(); running = true; }
+  tick();
+}
+$('startBtn').addEventListener('click', e => { e.currentTarget.blur(); toggleTimer(); });
+$('resetBtn').addEventListener('click', e => { e.currentTarget.blur(); if (running) return; banked = 0; stepAt = 0; tick(); });
+function tick() {
+  const e = elapsed(), started = running || banked > 0;
+  const m = Math.floor(e / 60), s = Math.floor(e % 60);
+  $('elapsed').textContent = `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+  $('planTotal').textContent = steps ? `/ ${fmt(planTotal)}` : '';
+  $('startBtn').textContent = running ? '暂停 (T)' : started ? '继续 (T)' : '开始计时 (T)';
+  $('resetBtn').disabled = running || !started;
+  const step = steps && idx >= 0 && !offScript ? steps[idx] : null;
+  const onPage = e - stepAt;
+  $('page').textContent = started ? `本段 ${fmt(onPage)}${step ? ' / ' + fmt(step.secs) : ''}` : '';
+  $('page').className = step && started && onPage > step.secs ? 'over' : '';
+  const pace = $('pace'), pi = planIdx();
+  pace.textContent = ''; pace.className = '';
+  if (pi >= 0 && started) {
+    const from = planStart[pi], to = from + steps[pi].secs;
+    if (e > to) { pace.textContent = `比计划慢 ${fmt(e - to)}`; pace.className = 'late'; }
+    else if (e < from) { pace.textContent = `比计划快 ${fmt(from - e)}`; pace.className = 'early'; }
+    else { pace.textContent = '与计划一致'; pace.className = 'ok'; }
+  }
+}
+setInterval(tick, 250);
+
+/* ---------- rendering ---------- */
+function bodyHtml(lines) {
+  const out = [];
+  for (const line of lines) {
+    if (!line) { if (out.length && out[out.length - 1] !== '<div class="gap"></div>') out.push('<div class="gap"></div>'); continue; }
+    if (/^\[[^\]]*\]$/.test(line)) { out.push(`<p class="cue">${esc(line.slice(1, -1))}</p>`); continue; }
+    out.push(`<p>${esc(line).replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>').replace(/\[([^\]]*)\]/g, '<span class="cue">$1</span>')}</p>`);
+  }
+  return out.join('');
+}
+function fit() {
+  const t = $('text');
+  let size = 30;
+  t.style.fontSize = size + 'px';
+  while (t.scrollHeight > t.clientHeight + 1 && size > 17) t.style.fontSize = --size + 'px';
+}
+function render() {
+  if (st) {
+    $('where').innerHTML = `<b>${st.shown || st.slide} / ${st.shownTotal || st.total}</b>${esc(st.title || '')}` + (st.card ? `　›　<i>${esc(st.cardTitle || st.card)}</i>` : '');
+  }
+  const step = steps && idx >= 0 && !offScript ? steps[idx] : null;
+  $('key').hidden = !(step && step.key);
+  $('key').textContent = step ? step.key : '';
+  if (!steps) {
+    $('text').innerHTML = `<div class="note">还没有载入讲稿。<br>选择讲稿文件（例如 Notes/NII_15min_talk_script.md；英文和中文两份可以一起选，之后用 EN / 中文 或 L 切换）。它只保存在这台电脑的浏览器里，不会上传，也不会进到幻灯片里。<br><button type="button" class="btn" id="loadInline">选择讲稿文件</button></div>`;
+    $('loadInline').addEventListener('click', () => $('file').click());
+  } else if (!step) {
+    $('text').innerHTML = `<div class="note">讲稿里没有这一段${st && st.card ? '（这张 card）' : ''}。</div>`;
+  } else {
+    $('text').innerHTML = bodyHtml(step.body);
+  }
+  $('text').scrollTop = 0;
+  fit();
+  renderNow();
+  tick();
+}
+const frame = $('preview');
+let frameReady = false, pending = null;
+frame.addEventListener('load', () => { frameReady = true; if (pending) frame.contentWindow.postMessage(pending, '*'); });
+frame.src = '../' + deckFile + '?preview' + (skip.size ? '&skip=' + [...skip].join(',') : '');
+function renderNow() {
+  if (!st) return;
+  pending = { type: 'xs-deck-goto', slide: st.slide, card: st.card };
+  if (frameReady) frame.contentWindow.postMessage(pending, '*');
+}
+addEventListener('resize', fit);
+
+/* ---------- keys (a presentation clicker sends PageDown / PageUp or the arrows) ---------- */
+const keys = { ArrowRight: 'next', ArrowDown: 'next', PageDown: 'next', ArrowLeft: 'prev', ArrowUp: 'prev', PageUp: 'prev', ' ': 'space', Escape: 'escape' };
+addEventListener('keydown', e => {
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  if (keys[e.key]) { e.preventDefault(); send(keys[e.key]); }
+  else if (e.key === 't' || e.key === 'T') { e.preventDefault(); toggleTimer(); }
+  else if (e.key === 'l' || e.key === 'L') { e.preventDefault(); switchLang(); }
+});
+ready = true;
+render();
+</script>
+</body>
+</html>
